@@ -73,7 +73,7 @@ class SensorDataRequest(BaseModel):
 async def analyze_misinformation(request: TextAnalysisRequest):
     """Analyze text for misinformation using advanced AI"""
     try:
-        analysis = misinformation_detector.analyze_text(request.text)
+        analysis = await misinformation_detector.analyze_misinformation(request.text)
         return {
             "status": "success",
             "analysis": analysis,

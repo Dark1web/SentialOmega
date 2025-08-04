@@ -5,7 +5,7 @@ import uvicorn
 from contextlib import asynccontextmanager
 
 # Import routers
-from routers import misinformation, triage, network, factcheck, navigation, live_data, advanced_features
+from routers import misinformation, triage, network, factcheck, navigation, live_data, advanced_features, dashboard
 
 # Global state for ML models
 ml_models = {}
@@ -51,6 +51,7 @@ app.add_middleware(
 )
 
 # Include routers
+app.include_router(dashboard.router, prefix="/api/dashboard", tags=["dashboard"])
 app.include_router(misinformation.router, prefix="/api/misinformation", tags=["misinformation"])
 app.include_router(triage.router, prefix="/api/triage", tags=["triage"])
 app.include_router(network.router, prefix="/api/network", tags=["network"])

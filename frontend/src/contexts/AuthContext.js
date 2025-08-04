@@ -1,5 +1,4 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { authHelpers, dbHelpers } from '../config/supabase';
 
 const AuthContext = createContext({});
 
@@ -17,189 +16,111 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
+  // Demo user data
+  const demoUser = {
+    id: 'demo-user-123',
+    email: 'demo@sentinelx.com',
+    user_metadata: {
+      full_name: 'Demo User',
+      avatar_url: null
+    },
+    created_at: new Date().toISOString()
+  };
+
+  const demoProfile = {
+    id: 'demo-user-123',
+    full_name: 'Demo User',
+    email: 'demo@sentinelx.com',
+    role: 'admin',
+    department: 'Emergency Response',
+    location: 'San Francisco, CA',
+    phone: '+1-555-0123',
+    emergency_contact: '+1-555-0456',
+    certifications: ['First Aid', 'Emergency Response', 'Crisis Management'],
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString()
+  };
+
   useEffect(() => {
-    // Check for existing session
-    const initializeAuth = async () => {
-      try {
-        const session = await authHelpers.getSession();
-        if (session?.user) {
-          setUser(session.user);
-          await loadUserProfile(session.user.id);
-        }
-      } catch (err) {
-        console.error('Auth initialization error:', err);
-        setError(err.message);
-      } finally {
+    // Initialize demo mode after a short delay to simulate loading
+    const initializeDemo = () => {
+      setTimeout(() => {
         setLoading(false);
-      }
+      }, 500);
     };
 
-    initializeAuth();
-
-    // Listen for auth changes
-    const { data: { subscription } } = authHelpers.onAuthStateChange(
-      async (event, session) => {
-        if (session?.user) {
-          setUser(session.user);
-          await loadUserProfile(session.user.id);
-        } else {
-          setUser(null);
-          setProfile(null);
-        }
-        setLoading(false);
-      }
-    );
-
-    return () => {
-      subscription?.unsubscribe();
-    };
+    initializeDemo();
   }, []);
 
-  const loadUserProfile = async (userId) => {
-    try {
-      const { data, error } = await dbHelpers.getUserProfile(userId);
-      if (error && error.code !== 'PGRST116') { // PGRST116 is "not found"
-        console.error('Error loading profile:', error);
-      } else if (data) {
-        setProfile(data);
-      }
-    } catch (err) {
-      console.error('Profile loading error:', err);
-    }
-  };
-
-  const signIn = async (email, password) => {
+  const demoLogin = async () => {
     try {
       setLoading(true);
+      // Simulate API call delay
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      
+      setUser(demoUser);
+      setProfile(demoProfile);
       setError(null);
-      
-      const { data, error } = await authHelpers.signIn(email, password);
-      
-      if (error) {
-        setError(error.message);
-        return { error };
-      }
-      
-      return { data };
+      return { user: demoUser, profile: demoProfile };
     } catch (err) {
       setError(err.message);
-      return { error: err };
+      throw err;
     } finally {
       setLoading(false);
     }
   };
 
-  const signUp = async (email, password, userData = {}) => {
-    try {
-      setLoading(true);
-      setError(null);
-      
-      const { data, error } = await authHelpers.signUp(email, password, userData);
-      
-      if (error) {
-        setError(error.message);
-        return { error };
-      }
-      
-      // Create user profile
-      if (data.user) {
-        const profileData = {
-          id: data.user.id,
-          email: data.user.email,
-          ...userData,
-          created_at: new Date().toISOString()
-        };
-        
-        await dbHelpers.upsertUserProfile(profileData);
-      }
-      
-      return { data };
-    } catch (err) {
-      setError(err.message);
-      return { error: err };
-    } finally {
-      setLoading(false);
-    }
+  const login = async (email, password) => {
+    // In demo mode, always use demo login
+    return demoLogin();
   };
 
-  const signOut = async () => {
+  const signup = async (email, password, metadata = {}) => {
+    // In demo mode, always use demo login
+    return demoLogin();
+  };
+
+  const logout = async () => {
     try {
       setLoading(true);
-      const { error } = await authHelpers.signOut();
-      
-      if (error) {
-        setError(error.message);
-        return { error };
-      }
+      await new Promise(resolve => setTimeout(resolve, 500));
       
       setUser(null);
       setProfile(null);
-      return { success: true };
+      setError(null);
     } catch (err) {
       setError(err.message);
-      return { error: err };
+      throw err;
     } finally {
       setLoading(false);
     }
+  };
+
+  const resetPassword = async (email) => {
+    // Demo mode - just simulate success
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    return { success: true, message: 'Password reset email sent (demo mode)' };
   };
 
   const updateProfile = async (updates) => {
     try {
-      if (!user) {
-        throw new Error('No user logged in');
-      }
+      setLoading(true);
+      await new Promise(resolve => setTimeout(resolve, 500));
       
-      const updatedProfile = {
-        ...profile,
-        ...updates,
-        updated_at: new Date().toISOString()
-      };
-      
-      const { data, error } = await dbHelpers.upsertUserProfile(updatedProfile);
-      
-      if (error) {
-        setError(error.message);
-        return { error };
-      }
-      
-      setProfile(data[0]);
-      return { data: data[0] };
+      const updatedProfile = { ...profile, ...updates, updated_at: new Date().toISOString() };
+      setProfile(updatedProfile);
+      return updatedProfile;
     } catch (err) {
       setError(err.message);
-      return { error: err };
+      throw err;
+    } finally {
+      setLoading(false);
     }
   };
 
-  const clearError = () => {
-    setError(null);
-  };
-
-  // Demo login for testing
-  const demoLogin = async () => {
-    const demoUser = {
-      id: 'demo-user-' + Date.now(),
-      email: 'demo@sentinelx.com',
-      user_metadata: {
-        first_name: 'Demo',
-        last_name: 'User',
-        role: 'admin'
-      }
-    };
-    
-    const demoProfile = {
-      id: demoUser.id,
-      email: demoUser.email,
-      first_name: 'Demo',
-      last_name: 'User',
-      role: 'admin',
-      organization: 'SentinelX Demo',
-      created_at: new Date().toISOString()
-    };
-    
-    setUser(demoUser);
-    setProfile(demoProfile);
-    
-    return { data: { user: demoUser } };
+  const refreshSession = async () => {
+    // In demo mode, just return current user
+    return { user: user, profile: profile };
   };
 
   const value = {
@@ -207,17 +128,16 @@ export const AuthProvider = ({ children }) => {
     profile,
     loading,
     error,
-    signIn,
-    signUp,
-    signOut,
+    login,
+    signup,
+    logout,
+    resetPassword,
     updateProfile,
-    clearError,
+    refreshSession,
     demoLogin,
-    isAuthenticated: !!user,
-    isAdmin: profile?.role === 'admin',
-    userDisplayName: profile ? 
-      `${profile.first_name || ''} ${profile.last_name || ''}`.trim() || profile.email :
-      user?.email || 'User'
+    // Demo mode indicators
+    isDemoMode: true,
+    isAuthenticated: !!user
   };
 
   return (

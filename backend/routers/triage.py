@@ -267,3 +267,110 @@ async def simulate_request(request: Request):
         
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Simulation failed: {str(e)}")
+
+@router.get("/queue")
+async def get_triage_queue(
+    status: Optional[str] = None,
+    priority: Optional[str] = None,
+    limit: int = 20,
+    offset: int = 0
+):
+    """Get the current triage queue with filtering options"""
+    try:
+        import random
+        from datetime import datetime, timedelta
+        
+        current_time = datetime.now()
+        queue_items = []
+        
+        # Generate demo triage queue data
+        sample_requests = [
+            {"message": "House flooding, need immediate evacuation", "priority": "CRITICAL", "type": "flood"},
+            {"message": "Elderly person having chest pain during storm", "priority": "CRITICAL", "type": "medical"},
+            {"message": "Tree fell on car, people trapped inside", "priority": "HIGH", "type": "rescue"},
+            {"message": "Power outage in residential area", "priority": "MEDIUM", "type": "utility"},
+            {"message": "Road blocked by landslide", "priority": "MEDIUM", "type": "infrastructure"},
+            {"message": "Need food supplies for family", "priority": "LOW", "type": "supply"},
+            {"message": "Lost contact with family member", "priority": "MEDIUM", "type": "missing"},
+            {"message": "Building showing cracks after earthquake", "priority": "HIGH", "type": "structural"}
+        ]
+        
+        locations = ["Mumbai", "Delhi", "Bangalore", "Chennai", "Kolkata", "Hyderabad"]
+        statuses = ["pending", "assigned", "in_progress", "resolved", "escalated"]
+        
+        for i in range(min(limit, 30)):
+            request_data = random.choice(sample_requests)
+            item_status = status or random.choice(statuses)
+            item_priority = priority or request_data["priority"]
+            
+            item = {
+                "id": f"TRIAGE-{random.randint(1000, 9999)}",
+                "message": request_data["message"],
+                "priority": item_priority,
+                "status": item_status,
+                "type": request_data["type"],
+                "location": random.choice(locations),
+                "caller_name": f"Caller {random.randint(100, 999)}",
+                "phone": f"+91-{random.randint(70000, 99999)}-{random.randint(10000, 99999)}",
+                "timestamp": current_time - timedelta(minutes=random.randint(5, 480)),
+                "assigned_to": random.choice([None, "Team A", "Team B", "Team C"]) if item_status != "pending" else None,
+                "estimated_response": f"{random.randint(5, 60)} minutes",
+                "resources_needed": random.sample(["medical", "rescue", "utility", "transport"], random.randint(1, 2))
+            }
+            queue_items.append(item)
+        
+        # Sort by priority and timestamp
+        priority_order = {"CRITICAL": 4, "HIGH": 3, "MEDIUM": 2, "LOW": 1}
+        queue_items.sort(key=lambda x: (priority_order.get(x["priority"], 0), x["timestamp"]), reverse=True)
+        
+        return {
+            "queue": queue_items,
+            "total": len(queue_items),
+            "summary": {
+                "critical": len([x for x in queue_items if x["priority"] == "CRITICAL"]),
+                "high": len([x for x in queue_items if x["priority"] == "HIGH"]),
+                "medium": len([x for x in queue_items if x["priority"] == "MEDIUM"]),
+                "low": len([x for x in queue_items if x["priority"] == "LOW"])
+            },
+            "last_updated": current_time
+        }
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to get triage queue: {str(e)}")
+
+@router.get("/statistics")
+async def get_triage_statistics():
+    """Get triage system statistics"""
+    try:
+        import random
+        from datetime import datetime
+        
+        return {
+            "today": {
+                "total_requests": random.randint(45, 85),
+                "resolved": random.randint(35, 70),
+                "pending": random.randint(5, 15),
+                "average_response_time": round(random.uniform(3.2, 8.5), 1)
+            },
+            "this_week": {
+                "total_requests": random.randint(280, 450),
+                "resolved": random.randint(220, 380),
+                "pending": random.randint(15, 35),
+                "average_response_time": round(random.uniform(4.1, 9.2), 1)
+            },
+            "priority_distribution": {
+                "critical": random.randint(8, 15),
+                "high": random.randint(20, 35),
+                "medium": random.randint(40, 60),
+                "low": random.randint(15, 25)
+            },
+            "response_teams": {
+                "active": random.randint(12, 18),
+                "available": random.randint(3, 8),
+                "busy": random.randint(5, 12)
+            },
+            "last_updated": datetime.now()
+        }
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to get triage statistics: {str(e)}")

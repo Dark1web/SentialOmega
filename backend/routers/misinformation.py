@@ -175,3 +175,64 @@ async def get_misinformation_statistics(request: Request):
         
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to get statistics: {str(e)}")
+
+@router.get("/feed")
+async def get_misinformation_feed(
+    limit: int = 20,
+    offset: int = 0,
+    severity: Optional[str] = None
+):
+    """Get recent misinformation reports and flagged content"""
+    try:
+        # Generate demo feed data
+        import random
+        from datetime import datetime, timedelta
+        
+        current_time = datetime.now()
+        feed_items = []
+        
+        sample_content = [
+            "BREAKING: Dam burst in Mumbai, evacuate immediately!",
+            "Government hiding truth about earthquake prediction",
+            "Miracle cure for flood victims discovered by local doctor",
+            "URGENT: Tsunami warning issued for entire coastline",
+            "Secret government weather control program exposed",
+            "Breaking: Major bridge collapse in Delhi, hundreds trapped",
+            "Exclusive: Insider reveals disaster response cover-up",
+            "ALERT: Contaminated water supply affects millions"
+        ]
+        
+        locations = ["Mumbai", "Delhi", "Bangalore", "Chennai", "Kolkata", "Hyderabad"]
+        sources = ["WhatsApp", "Facebook", "Twitter", "Telegram", "Instagram", "News Portal"]
+        
+        for i in range(min(limit, 50)):
+            severity_level = severity or random.choice(["low", "medium", "high", "critical"])
+            
+            item = {
+                "id": f"MIS-{random.randint(1000, 9999)}",
+                "content": random.choice(sample_content),
+                "source": random.choice(sources),
+                "location": random.choice(locations),
+                "severity": severity_level,
+                "confidence": round(random.uniform(0.6, 0.95), 2),
+                "panic_score": round(random.uniform(0.2, 0.9), 2),
+                "timestamp": current_time - timedelta(minutes=random.randint(10, 1440)),
+                "status": random.choice(["flagged", "verified", "debunked", "investigating"]),
+                "shares": random.randint(10, 5000),
+                "risk_factors": random.sample(["sensational", "unverified", "emotional", "urgent"], random.randint(1, 3))
+            }
+            feed_items.append(item)
+        
+        # Sort by timestamp (most recent first)
+        feed_items.sort(key=lambda x: x["timestamp"], reverse=True)
+        
+        return {
+            "items": feed_items,
+            "total": len(feed_items),
+            "limit": limit,
+            "offset": offset,
+            "last_updated": current_time
+        }
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to get misinformation feed: {str(e)}")
