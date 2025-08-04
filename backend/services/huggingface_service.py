@@ -1,7 +1,7 @@
 import aiohttp
 import asyncio
 from typing import Dict, List, Any
-from config import get_api_key, get_endpoint, get_model
+from config import get_api_key, get_endpoint, get_model_config
 
 class HuggingFaceService:
     """Service for HuggingFace API inference"""
@@ -9,8 +9,8 @@ class HuggingFaceService:
     def __init__(self):
         self.api_key = get_api_key("HUGGINGFACE_API")
         self.api_url = get_endpoint("HUGGINGFACE_API")
-        self.misinformation_model = get_model("MISINFORMATION")
-        self.emotion_model = get_model("EMOTION")
+        self.misinformation_model = get_model_config("misinformation_detector")
+        self.emotion_model = get_model_config("emotion_classifier")
         
         self.headers = {
             "Authorization": f"Bearer {self.api_key}",
